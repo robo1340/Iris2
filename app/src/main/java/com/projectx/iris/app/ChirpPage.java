@@ -28,14 +28,14 @@ final class ChirpPage {
         list.addView(t, ui.top(Ui.fill(), 6));
 
         LinearLayout g = ui.group(list, "This phone sends");
-        final int[] db = {0, -6, -12, -20};
+        final int[] db = {0, -6, -12, -20, -30, -40};
         final TextView level = ui.bold(name(s.level), 15);
         level.setTextColor(Ui.accent);
-        ui.item(g, "Strength", "Strong tones drive the radio into its limiter and spoil the result. Too weak ones may not hold the VOX.", level, () -> {
+        ui.item(g, "Strength", "Strong tones are clipped by many radios, which flattens the curve. Too weak ones may not hold the VOX.", level, () -> {
             String[] n = new String[db.length];
             int sel = 0;
             for (int i = 0; i < db.length; i++) { n[i] = name(db[i]); if (db[i] == s.level) sel = i; }
-            ui.choose("Strength of the sweep", n, new String[]{"As strong as the peaks of a data packet. High tones will look weaker than they are.", null, "Recommended", "Only if the VOX holds"}, sel, i -> { s.level = db[i]; level.setText(name(db[i])); });
+            ui.choose("Strength of the sweep", n, new String[]{"As strong as the peaks of a data packet. High tones will look weaker than they are.", null, "Good to begin with", null, "Shows the true response when stronger ones are clipped", "Only if the VOX holds"}, sel, i -> { s.level = db[i]; level.setText(name(db[i])); });
         });
         LinearLayout c = box(g);
         send = ui.button("Send a chirp", Ui.PLAIN, () -> {
@@ -108,7 +108,7 @@ final class ChirpPage {
             : String.format(Locale.US, "%d to %d Hz would be %.1f dB better than the present %d to %d Hz.", best, best + w, gain, low, low + w);
         if (r.chirps < 6) s += "\n\nSend at least three chirps before you trust the comparison.";
         boolean clear = r.noiseDb((1000 - ChirpTest.FIRST) / ChirpTest.STEP) < -25; // otherwise it is noise and not overtones
-        if (d > 10 && clear) s += String.format(Locale.US, "\n\nOvertones are at %.0f%%. The tone was too strong somewhere on the way. Send it weaker, or turn the volume of this radio down, and start over.", d);
+        if (d > 10 && clear) s += String.format(Locale.US, "\n\nOvertones are at %.0f%%: the tone is clipped on the way, most often by the microphone input of the sending radio. This does not harm the messages of Iris, but it flattens the curve. To see the true response of the radio, start over with a weaker tone.", d);
         if (r.level() > -4) s += "\n\nThe received tone nearly overloads the input of this phone. Turn the volume of the radio down.";
         return s;
     }

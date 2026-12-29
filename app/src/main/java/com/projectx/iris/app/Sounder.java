@@ -18,13 +18,16 @@ final class Sounder {
     volatile ChirpTest.Result result;
     volatile int version;
 
-    private static final int LENGTH = 182000; // 11.4 s; with one sweep more it just fits into 2^18
+    private static final int LENGTH = 1 << 18; // searched at once, 16 s
+    private static final int KEEP = 30 * ChirpTest.FS; // a phone may need many seconds for the search, and the next chirp must not get lost
     private float[] ring;
     private float[] part, wide;
     private Resampler down;
-    private int rate, at, filled, since, quiet;
+    private int rate, filled, quiet;
+    private long total;             // samples so far
     private long lastFeed;
-    private volatile boolean busy, restart;
+    private volatile boolean busy, restart, look; // look: a transmission has ended
+    private volatile long done;     // everything before this sample is dealt with
 
     void listen(boolean on) {
         if (on) { restart = true; result = null; problem = ""; version++; }
@@ -44,12 +47,14 @@ final class Sounder {
     /** Every block that comes from the input while listening. */
     void feed(short[] raw, int n, int r) {
         long now = SystemClock.elapsedRealtime();
-        if (ring == null) ring = new float[LENGTH];
+        if (ring == null) ring = new float[KEEP];
         if (down == null || restart || r != rate || now - lastFeed > 500) { // at the start, or after a transmission of our own
             restart = false;
             rate = r; down = new Resampler(r, ChirpTest.FS);
             part = new float[2048]; wide = new float[down.maxOut(part.length) + 4];
-            at = filled = since = quiet = 0;
+            filled = quiet = 0;
+            look = false;
+            done = total;
         }
         lastFeed = now;
         double e = 0;
@@ -58,37 +63,40 @@ final class Sounder {
             int k = Math.min(part.length, n - o);
             for (int i = 0; i < k; i++) part[i] = raw[o + i] / 32768f;
             int m = down.process(part, k, wide);
-            for (int i = 0; i < m; i++) { ring[at] = wide[i]; if (++at == LENGTH) at = 0; e += wide[i] * wide[i]; }
-            got += m;
+            for (int i = 0; i < m; i++) { ring[(int) ((total + i) % KEEP)] = wide[i]; e += wide[i] * wide[i]; }
+            got += m; total += m;
         }
-        filled = Math.min(LENGTH, filled + got);
-        since += got;
+        filled = Math.min(KEEP, filled + got);
         float rms = (float) Math.sqrt(e / Math.max(1, got));
         loud = Math.max(rms, loud * 0.97f);
         quiet = rms < loud * 0.3f || rms < 0.0005f ? quiet + 1 : 0;
-        // The end of a transmission is the best moment to look; with an open squelch there is none, so look every second.
-        if (busy || filled < 2 * ChirpTest.SWEEP + ChirpTest.FS / 2 || quiet != 5 && since < ChirpTest.FS) return;
-        since = 0;
-        final float[] x = new float[filled];
-        int from = (at - filled + LENGTH) % LENGTH, a = Math.min(filled, LENGTH - from);
-        System.arraycopy(ring, from, x, 0, a);
-        System.arraycopy(ring, 0, x, a, filled - a);
+        // Look when a transmission has ended. The top of each sweep does not get through either, so shorter pauses do not
+        // count. Without an end (open squelch, or one chirp right after the other) look whenever enough has come together.
+        if (quiet == 45) look = true;
+        if (busy) return;
+        final long begin = Math.max(done, total - filled);
+        final int m = (int) Math.min(LENGTH, total - begin);
+        if (!look && m < LENGTH) return;
+        final boolean all = begin + m == total;
+        if (m < 2 * ChirpTest.SWEEP + ChirpTest.FS / 2) { look = false; return; }
+        final float[] x = new float[m];
         double sum = 0;
-        for (int i = 0; i < x.length; i += 16) sum += x[i] * x[i];
-        if (Math.sqrt(sum * 16 / x.length) < 0.0005) return; // nobody was sending
+        for (int i = 0; i < m; i++) { x[i] = ring[(int) ((begin + i) % KEEP)]; if ((i & 15) == 0) sum += x[i] * x[i]; }
+        final long next = m == LENGTH ? begin + m - 2 * ChirpTest.SWEEP : begin; // a chirp may have begun after that
+        if (Math.sqrt(sum * 16 / m) < 0.0005) { done = next; if (all) look = false; return; } // nobody was sending
         busy = true;
         final int v = version;
         new Thread("chirp") {
             @Override public void run() {
                 try {
                     ChirpTest.Result found = ChirpTest.analyze(x, x.length);
-                    if (found != null && listening && v == version) {
-                        ChirpTest.Result old = result;
-                        if (old != null) found.add(old);
-                        result = found;
-                        version++;
-                        restart = true; // starts over, so that the same chirp does not count twice
-                    }
+                    if (v != version && found != null || !listening) return; // started over meanwhile
+                    if (found == null) { done = Math.max(done, next); if (all) look = false; return; }
+                    done = begin + found.end; // the same chirp must not count twice
+                    ChirpTest.Result old = result;
+                    if (old != null) found.add(old);
+                    result = found;
+                    version++;
                 } catch (RuntimeException e) { Log.e("chirp", e); } finally { busy = false; }
             }
         }.start();

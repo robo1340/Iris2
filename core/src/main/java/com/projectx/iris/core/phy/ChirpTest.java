@@ -36,6 +36,8 @@ public final class ChirpTest {
     public static final class Result {
         public final double[] signal = new double[POINTS], noise = new double[POINTS], harmonics = new double[POINTS];
         public int chirps;
+        /** Where the sweeps ended in the samples that were searched. */
+        public int end;
 
         public void add(Result r) {
             for (int i = 0; i < POINTS; i++) { signal[i] += r.signal[i]; noise[i] += r.noise[i]; harmonics[i] += r.harmonics[i]; }
@@ -109,7 +111,7 @@ public final class ChirpTest {
     /** Looks for the two sweeps in the last n samples of x. Returns null when they are not (completely) in there. */
     public static synchronized Result analyze(float[] x, int n) {
         if (n < 2 * SWEEP + FS / 10) return null;
-        int size = Integer.highestOneBit(n + SWEEP) << 1;
+        int size = Integer.highestOneBit(n - 1) << 1; // enough, because only places are looked at from which a whole sweep still fits in
         if (fft == null || fft.n != size) {
             fft = new Fft(size);
             float[] re = new float[size], im = new float[size];
@@ -148,6 +150,7 @@ public final class ChirpTest {
         }
         noise(x, at, r);
         r.chirps = 2;
+        r.end = at + 2 * SWEEP;
         return r;
     }
 

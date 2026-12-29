@@ -9,8 +9,8 @@ android {
         applicationId 'com.projectx.iris2'
         minSdk 21
         targetSdk 36
-        versionCode 208
-        versionName '2.0.8'
+        versionCode 209
+        versionName '2.0.9'
     }
     signingConfigs {
         // Checked in on purpose: every build has the same signature, so a new APK installs over the old one.
@@ -32,7 +32,7 @@ android {
     lint { abortOnError = false; checkReleaseBuilds = false }
 }
 
-// APK files are called Iris-2.0.8-debug.apk and so on
+// APK files are called Iris-2.0.9-debug.apk and so on
 base { archivesName = "Iris-${android.defaultConfig.versionName}" }
 
 dependencies {

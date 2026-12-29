@@ -11,7 +11,6 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.projectx.iris.core.proto.Header;
@@ -27,21 +26,31 @@ final class ChatScreen implements Screen {
     private final Ui ui;
     private final Settings set = App.get.settings;
     private final LinearLayout root, list;
-    private final ScrollView scroll;
+    private final EndScroll scroll;
+    private Book.Message newest;
     private final EditText input;
-    private final TextView to, ack, info, send;
+    private final TextView to, ack, info, send, fresh;
 
     ChatScreen(Ui ui) {
         this.ui = ui;
         root = ui.col();
-        scroll = new ScrollView(ui.a);
+        scroll = new EndScroll(ui.a);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
         list = ui.col();
         list.setGravity(Gravity.BOTTOM);
         list.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
         scroll.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        FrameLayout f = new FrameLayout(ui.a);
+        f.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // Someone who is reading further up is not torn away from it.
+        fresh = ui.button("New message", Ui.PRIMARY, () -> scroll.toEnd());
+        fresh.setVisibility(View.GONE);
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        p.bottomMargin = ui.dp(12);
+        f.addView(fresh, p);
+        scroll.moved = () -> { if (scroll.atEnd()) fresh.setVisibility(View.GONE); };
+        root.addView(f, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         LinearLayout box = ui.col();
         box.setBackgroundColor(Ui.surface);
@@ -102,6 +111,7 @@ final class ChatScreen implements Screen {
         if (r == null) { ui.a.startRadio(); ui.toast("Starting the radio. Press Send again in a moment."); return; }
         if (!r.sendText(s, set.to(), set.ack())) { ui.toast("Too many messages are waiting to be sent."); return; }
         input.setText("");
+        ui.hideKeyboard(root);
     }
 
     /** Opens the tab with this station as destination. */
@@ -122,10 +132,10 @@ final class ChatScreen implements Screen {
     }
 
     private void fill() {
-        boolean end = list.getChildCount() == 0 || scroll.getScrollY() + scroll.getHeight() >= list.getHeight() - ui.dp(80);
         list.removeAllViews();
         List<Book.Message> l = App.get.book.messages();
         if (l.isEmpty()) {
+            newest = null;
             LinearLayout e = ui.col();
             e.setGravity(Gravity.CENTER_HORIZONTAL);
             e.setPadding(ui.dp(24), ui.dp(24), ui.dp(24), ui.dp(60));
@@ -144,7 +154,10 @@ final class ChatScreen implements Screen {
             list.addView(bubble(m, cont), ui.top(Ui.fill(), cont ? 3 : 12));
             last = m.from; lastTime = m.time;
         }
-        if (end) scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+        Book.Message m = l.get(l.size() - 1), old = newest;
+        newest = m;
+        if (m == old || old != null && m.time < old.time) return; // only a new state, or the last one was deleted
+        if (old == null || m.mine() || scroll.atEnd()) scroll.toEnd(); else fresh.setVisibility(View.VISIBLE);
     }
 
     private View bubble(final Book.Message m, boolean cont) {

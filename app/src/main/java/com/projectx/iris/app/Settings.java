@@ -98,6 +98,9 @@ public final class Settings {
     /** The highest gain at which this phone does not hear its own speaker through the cable. Found out by itself. */
     public float speakerCap() { return p.getInt("speakerLimit", 4000) / 100f; }
     public void speakerCap(float v) { put("speakerLimit", (int) (v * 100)); }
+    /** The hint about the speaker's volume has been shown. */
+    public boolean volumeHint() { return p.getBoolean("volumeHint", false); }
+    public void volumeHint(boolean v) { put("volumeHint", v); }
     /** Ask at every start whether people also talk on the channel. */
     public boolean askChannel() { return p.getBoolean("askChannel", true); }
     public void askChannel(boolean v) { put("askChannel", v); }

@@ -2,7 +2,7 @@
 
 Text messages and GPS beacons over any voice radio, for Android 5 to 16.
 
-This is version **2.0.8**. New since 2.0.7: a channel test for experts. New since 2.0.6: words are no longer cut off on phones whose speaker leaks. New since 2.0.5: a new way of keeping the speaker from hearing itself (the ticking after a transmission), a talk button that is green until the voice goes out, repeats once a minute and *Send now* at any time. New since 2.0.4: Android's volume warning appears when Iris is opened instead of during a transmission. New since 2.0.3: the opening tone is no longer sent again and again while talking, *Send now* for the voice message, and no boosting of hum and clicks in the pauses. New since 2.0.2: a Voice tab for talking over the radio and for repeating a voice message. New since 2.0.1: the sound on the phone's speaker is evened out, so that it is equally loud on phones that record the cable weakly. New since 2.0.0: the radio can be heard through the phone's speaker, and Iris asks at the start whether people also talk on the channel.
+This is version **2.0.9**. New since 2.0.8: the keyboard closes after *Send*, the chat follows new messages, a hint about the speaker's volume, and a channel test that counts every chirp, sends weaker ones and explains clipping. New since 2.0.7: a channel test for experts. New since 2.0.6: words are no longer cut off on phones whose speaker leaks. New since 2.0.5: a new way of keeping the speaker from hearing itself (the ticking after a transmission), a talk button that is green until the voice goes out, repeats once a minute and *Send now* at any time. New since 2.0.4: Android's volume warning appears when Iris is opened instead of during a transmission. New since 2.0.3: the opening tone is no longer sent again and again while talking, *Send now* for the voice message, and no boosting of hum and clicks in the pauses. New since 2.0.2: a Voice tab for talking over the radio and for repeating a voice message. New since 2.0.1: the sound on the phone's speaker is evened out, so that it is equally loud on phones that record the cable weakly. New since 2.0.0: the radio can be heard through the phone's speaker, and Iris asks at the start whether people also talk on the channel.
 
 Iris 2 is a rewrite of Iris 1.1.2 in plain Java with no third-party libraries. It installs next to Iris 1. **The two cannot talk to each other**, because the waveform is new.
 
@@ -62,7 +62,7 @@ A fourth speed, Turbo (about 3800 bit/s), is under Radio link details.
 
 ![Results](docs/link_results.png)
 
-The simulator (`sim/`) modulates real FM with 2.5 kHz deviation: microphone filter, pre-emphasis, limiter, fading, noise, discriminator, squelch and VOX delay, and up to 80 ppm of sound card error. Iris 1 is the original Python code, unmodified, on the same channel. The figures below are simulated. A first range test with 2.0.0 kept its link over the whole distance tried, 1.36 miles.
+The simulator (`sim/`) modulates real FM with 2.5 kHz deviation: microphone filter, pre-emphasis, limiter, fading, noise, discriminator, squelch and VOX delay, and up to 80 ppm of sound card error. Iris 1 is the original Python code, unmodified, on the same channel. The figures below are simulated. In a field test with two UV-82HP on high power, stock antennas and close to the ground, Fast was still good at 1.36 miles, Slow at 3.5 miles, and the last packets got through at 4.15 miles.
 
 Signal needed for 90% of 60 byte messages on the first try, read off the simulated points:
 

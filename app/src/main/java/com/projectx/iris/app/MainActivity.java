@@ -278,7 +278,7 @@ public final class MainActivity extends Activity implements App.Watcher {
         s.body.addView(ui.bold("Data only", 16), Ui.fill());
         s.body.addView(ui.text("Only Iris uses the channel. The phone stays silent.", 15, Ui.muted), ui.top(Ui.fill(), 4));
         s.body.addView(ui.bold("Data and voice", 16), ui.top(Ui.fill(), 14));
-        s.body.addView(ui.text("People also talk on it. You hear everything the radio receives through the phone's speaker.", 15, Ui.muted), ui.top(Ui.fill(), 4));
+        s.body.addView(ui.text("People also talk on it. You hear everything the radio receives through the phone's speaker. If it is too quiet, turn the volume up once without the cable.", 15, Ui.muted), ui.top(Ui.fill(), 4));
         s.body.addView(ui.checkbox("Remember my choice", remember), ui.top(Ui.fill(), 14));
         s.buttons(ui.button("Data only", Ui.PLAIN, () -> channel(s, Monitor.OFF, remember[0])), ui.button("Data and voice", Ui.PLAIN, () -> channel(s, Monitor.ALL, remember[0])));
         s.closed = then;

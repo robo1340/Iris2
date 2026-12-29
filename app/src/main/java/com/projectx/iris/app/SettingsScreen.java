@@ -106,6 +106,7 @@ final class SettingsScreen implements Screen {
                     set.speaker(i);
                     if (i == Monitor.PACKETS) set.askChannel(false); // the question at the start has no such answer and would undo it
                     app.changed(App.SETTINGS);
+                    if (i != Monitor.OFF && !set.volumeHint()) volumeHint();
                 }));
         ui.item(g, "Statistics", "Audio level, signal quality, counters", null, this::stats);
         ui.item(g, "Radio link details", "Speed, tones, retries, relaying", null, () -> open(RADIO));
@@ -200,6 +201,16 @@ final class SettingsScreen implements Screen {
             ui.choose("Audio input", new String[]{"Automatic", "Voice recognition", "Microphone", "Unprocessed"}, null, set.input(), i -> { set.input(i); changed(); }));
         TextView b = ui.button("Send a test message to everyone", Ui.PLAIN, () -> { RadioService r = RadioService.get(); if (r != null) r.sendText("Test from " + set.call(), "", false); else ui.toast("Start the radio first."); });
         list.addView(b, ui.top(Ui.fill(), 16));
+    }
+
+    /** Once: Android has a volume of its own for the speaker, which cannot be reached with the cable in. */
+    private void volumeHint() {
+        set.volumeHint(true);
+        final Ui.Sheet s = ui.new Sheet("If you hear nothing");
+        s.body.addView(ui.text("Android has separate volumes for the speaker and for the cable. While the cable is in, the volume keys may only change the cable's.\n\n"
+            + "Pull the cable out, play something, turn the volume up, and plug the cable in again. Once per phone is enough.", 15, Ui.text), Ui.fill());
+        s.buttons(ui.button("OK", Ui.PRIMARY, () -> s.dismiss()));
+        s.show();
     }
 
     // ------------------------------------------------------------------------------------------- statistics
