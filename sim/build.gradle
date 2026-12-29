@@ -1,0 +1,28 @@
+plugins { id 'java' }
+
+dependencies { implementation project(':core') }
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// gradle :sim:selfTest
+tasks.register('selfTest', JavaExec) {
+    group = 'verification'
+    description = 'Tests the modem, the mesh, the tile store and the message book, including a simulated radio channel.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.projectx.iris.sim.SelfTest'
+}
+tasks.named('check') { dependsOn 'selfTest' }
+
+// gradle :sim:link --args="200 MEDIUM 60 2 1 0.3 4 8 12"
+tasks.register('link', JavaExec) {
+    group = 'simulation'
+    description = 'Success rate over the simulated FM radio. args: trials mode bytes doppler drive volume cnr...'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.projectx.iris.sim.LinkSim'
+}
+tasks.register('fec', JavaExec) {
+    group = 'simulation'
+    description = 'Error correction schemes at equal air time. args: trials bytes symbols bits doppler cnr...'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.projectx.iris.sim.FecCompare'
+}

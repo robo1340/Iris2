@@ -1,0 +1,18 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = 'Iris'
+include ':core'   // modem, error correction, mesh, map tiles: plain Java, no Android
+include ':sim'    // radio channel simulator and self test, runs on a PC
+if (!providers.gradleProperty('noAndroid').isPresent()) include ':app'

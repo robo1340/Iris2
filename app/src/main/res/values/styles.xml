@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window">#EEF1EF</color>
+    <color name="accent">#9A5B00</color>
+    <color name="icon_background">#101415</color>
+    <style name="Iris" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
+        <item name="android:colorAccent">@color/accent</item>
+    </style>
+</resources>
